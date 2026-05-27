@@ -1907,6 +1907,20 @@
         <textarea id="details" name="details" placeholder="Please tell us which tests, or which coloured blood bottles are required, or attach a copy of the test request form. If you are not sure, contact us."></textarea>
       </div>
 
+      <div class="support-row" id="support-row" hidden>
+        <button type="button" class="support-item support-trigger" id="open-contact-modal">
+          <span class="icon">📞</span>
+          <span>Contact Us<br>for support</span>
+        </button>
+        <button type="button" class="support-item support-trigger" id="open-upload-picker">
+          <span id="upload-copy-text">Click here to attach a copy<br>of your test request form</span>
+          <svg class="icon attach-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M8 12.5L12.7 7.8C14.1 6.4 16.3 6.4 17.7 7.8C19.1 9.2 19.1 11.4 17.7 12.8L11.1 19.4C9.2 21.3 6.2 21.3 4.3 19.4C2.4 17.5 2.4 14.5 4.3 12.6L11 5.9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <input id="support-upload-input" name="support-upload-input" type="file" hidden>
+      </div>
+
       <div class="private-options-grid" id="nhs-options-field" hidden>
         <div class="field centrifuge-field">
           <span class="centrifuge-label-row">
@@ -1995,19 +2009,6 @@
             <button type="button" class="centrifuge-btn" data-choice="yes">Yes</button>
             <button type="button" class="centrifuge-btn is-active" data-choice="no">No</button>
           </div>
-        </div>
-      </div>
-
-      <div class="support-row" id="support-row" hidden>
-        <button type="button" class="support-item support-trigger" id="open-contact-modal">
-          <span class="icon">📞</span>
-          <span>Contact Us<br>for support</span>
-        </button>
-        <div class="support-item">
-          <span>Click here to attach a copy<br>of your test request form</span>
-          <svg class="icon attach-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M8 12.5L12.7 7.8C14.1 6.4 16.3 6.4 17.7 7.8C19.1 9.2 19.1 11.4 17.7 12.8L11.1 19.4C9.2 21.3 6.2 21.3 4.3 19.4C2.4 17.5 2.4 14.5 4.3 12.6L11 5.9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
         </div>
       </div>
 
@@ -2404,6 +2405,9 @@
     const aboutAddressInput = document.getElementById("about-address");
     const aboutAddressOptions = document.getElementById("about-address-options");
     const openContactModal = document.getElementById("open-contact-modal");
+    const openUploadPicker = document.getElementById("open-upload-picker");
+    const supportUploadInput = document.getElementById("support-upload-input");
+    const uploadCopyText = document.getElementById("upload-copy-text");
     const contactModal = document.getElementById("contact-modal");
     const closeContactModal = document.getElementById("close-contact-modal");
     const contactSupportForm = document.getElementById("contact-support-form");
@@ -2621,7 +2625,7 @@
         return true;
       }
       if (isNhsReasonSelected()) {
-        return detailsInput.value.trim() !== "";
+        return true;
       }
       if (isPrivateKitReasonSelected()) {
         return labInput.value.trim() !== "";
@@ -3473,8 +3477,50 @@
       aboutAddressInput.focus();
     });
 
-    summarySubmitBtn.addEventListener("click", () => {
-      alert("Request sent to nearby phlebotomists.");
+    const buildSummaryEmailPayload = () => {
+      const selectedBloodTests = getSelectedBloodTestValues();
+      return {
+        submittedAt: new Date().toISOString(),
+        reasonForAppointment: reasonSelect.value || "Not provided",
+        bloodTests: selectedBloodTests,
+        appointmentType: appointmentLocationInput.value || "Not selected",
+        selectedClinic: selectedClinicInput.value || "",
+        summaryIntro: summaryIntro.textContent || "",
+        summaryTestLines: summaryTestLines.textContent || "",
+        summaryDatesLines: summaryDatesLines.textContent || "",
+        summaryAddressLines: summaryAddressLines.textContent || "",
+        appointmentCostLabel: summaryAppointmentCostLabel.textContent || "",
+        appointmentCostValue: summaryAppointmentCostValue.textContent || "",
+        centrifugeCost: summaryCentrifugeCost.textContent || "",
+        totalCost: summaryTotalCost.textContent || "",
+      };
+    };
+
+    summarySubmitBtn.addEventListener("click", async () => {
+      const originalHtml = summarySubmitBtn.innerHTML;
+      summarySubmitBtn.disabled = true;
+      summarySubmitBtn.innerHTML = "Sending request...";
+
+      try {
+        const response = await fetch("/api/send-summary", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(buildSummaryEmailPayload()),
+        });
+
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const message = result.error || "Email request failed.";
+          throw new Error(message);
+        }
+
+        alert("Summary emailed successfully.");
+      } catch (error) {
+        alert(`Unable to send email: ${error.message}`);
+      } finally {
+        summarySubmitBtn.disabled = false;
+        summarySubmitBtn.innerHTML = originalHtml;
+      }
     });
 
     aboutAddressInput.addEventListener("input", () => {
@@ -3600,6 +3646,8 @@
       refreshStepVisibility();
       syncBloodTestVisibility();
       syncFormNextVisibility();
+      supportUploadInput.value = "";
+      uploadCopyText.innerHTML = "Click here to attach a copy<br>of your test request form";
     });
 
     const openModal = () => {
@@ -3613,6 +3661,17 @@
 
     openContactModal.addEventListener("click", openModal);
     closeContactModal.addEventListener("click", closeModal);
+    openUploadPicker.addEventListener("click", () => {
+      supportUploadInput.click();
+    });
+    supportUploadInput.addEventListener("change", () => {
+      const selectedFile = supportUploadInput.files && supportUploadInput.files[0];
+      if (selectedFile) {
+        uploadCopyText.textContent = `Attached: ${selectedFile.name}`;
+      } else {
+        uploadCopyText.innerHTML = "Click here to attach a copy<br>of your test request form";
+      }
+    });
 
     contactModal.addEventListener("click", (event) => {
       if (event.target === contactModal) {
