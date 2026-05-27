@@ -1655,6 +1655,17 @@
       line-height: 1.2;
     }
 
+    .summary-submit.is-submitted {
+      border-color: #3e9f60;
+      background: linear-gradient(180deg, #5fc77f 0%, #43aa64 100%);
+      box-shadow: 0 5px 10px rgba(35, 112, 63, 0.22);
+      cursor: default;
+    }
+
+    .summary-submit.is-submitted .summary-submit-title {
+      font-size: clamp(20px, 1.35vw, 25px);
+    }
+
     @media (max-width: 980px) {
       .about-grid,
       .about-actions {
@@ -2442,6 +2453,7 @@
     let selectedClinicMode = "near";
     let selectedClinicDateLabel = "";
     let currentStep = "details";
+    let hasSubmittedRequest = false;
     const makeClinicDateLabel = (offsetDays) => {
       const date = new Date();
       date.setDate(date.getDate() + offsetDays);
@@ -3496,8 +3508,21 @@
       };
     };
 
+    const setSummarySubmitButtonDefaultState = () => {
+      hasSubmittedRequest = false;
+      summarySubmitBtn.classList.remove("is-submitted");
+      summarySubmitBtn.disabled = false;
+      summarySubmitBtn.innerHTML = `
+        <span class="summary-submit-title">✓ Send request to nearby phlebotomists</span>
+        <span class="summary-submit-subtitle">You will receive an email confirming the date, time &amp; cost within 1 working day</span>
+      `;
+    };
+
     summarySubmitBtn.addEventListener("click", async () => {
-      const originalHtml = summarySubmitBtn.innerHTML;
+      if (hasSubmittedRequest) {
+        return;
+      }
+
       summarySubmitBtn.disabled = true;
       summarySubmitBtn.innerHTML = "Sending request...";
 
@@ -3514,12 +3539,17 @@
           throw new Error(message);
         }
 
-        alert("Summary emailed successfully.");
+        hasSubmittedRequest = true;
+        summarySubmitBtn.classList.add("is-submitted");
+        summarySubmitBtn.innerHTML = `<span class="summary-submit-title">✓ Request submitted</span>`;
+        summarySubmitBtn.disabled = true;
       } catch (error) {
         alert(`Unable to send email: ${error.message}`);
+        setSummarySubmitButtonDefaultState();
       } finally {
-        summarySubmitBtn.disabled = false;
-        summarySubmitBtn.innerHTML = originalHtml;
+        if (!hasSubmittedRequest) {
+          summarySubmitBtn.disabled = false;
+        }
       }
     });
 
@@ -3648,6 +3678,7 @@
       syncFormNextVisibility();
       supportUploadInput.value = "";
       uploadCopyText.innerHTML = "Click here to attach a copy<br>of your test request form";
+      setSummarySubmitButtonDefaultState();
     });
 
     const openModal = () => {
