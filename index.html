@@ -2414,7 +2414,13 @@
     const testModeToggle = document.getElementById("test-mode-toggle");
     const resetFormToggle = document.getElementById("reset-form-toggle");
     const panelForm = document.querySelector(".panel-form");
+    const aboutFirstNameInput = document.getElementById("about-first-name");
+    const aboutLastNameInput = document.getElementById("about-last-name");
+    const aboutEmailInput = document.getElementById("about-email");
+    const aboutPhoneInput = document.getElementById("about-phone");
+    const aboutDobInput = document.getElementById("about-dob");
     const aboutAddressInput = document.getElementById("about-address");
+    const aboutNotesInput = document.getElementById("about-notes");
     const aboutAddressOptions = document.getElementById("about-address-options");
     const openContactModal = document.getElementById("open-contact-modal");
     const openUploadPicker = document.getElementById("open-upload-picker");
@@ -3506,6 +3512,13 @@
         appointmentCostValue: summaryAppointmentCostValue.textContent || "",
         centrifugeCost: summaryCentrifugeCost.textContent || "",
         totalCost: summaryTotalCost.textContent || "",
+        aboutFirstName: aboutFirstNameInput.value.trim() || "",
+        aboutLastName: aboutLastNameInput.value.trim() || "",
+        aboutEmail: aboutEmailInput.value.trim() || "",
+        aboutPhone: aboutPhoneInput.value.trim() || "",
+        aboutDob: aboutDobInput.value.trim() || "",
+        aboutAddress: aboutAddressInput.value.trim() || "",
+        aboutNotes: aboutNotesInput.value.trim() || "",
       };
     };
 
